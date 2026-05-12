@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChatFlow - Real-time Chat</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Auth View -->
+        <div id="auth-view" class="hidden">
+            <div class="auth-container">
+                <div class="auth-card">
+                    <div class="auth-header">
+                        <h1>ChatFlow</h1>
+                        <div class="auth-tabs">
+                            <button class="tab-btn active" data-tab="login">Login</button>
+                            <button class="tab-btn" data-tab="register">Register</button>
+                        </div>
+                    </div>
+
+                    <!-- Login Form -->
+                    <form id="login-form" class="auth-form active" data-form="login">
+                        <div class="form-group">
+                            <input type="email" placeholder="Email or Username" id="login-input" required>
+                        </div>
+                        <div class="form-group">
+                            <input type="password" placeholder="Password" id="login-password" required>
+                        </div>
+                        <div id="auth-error" class="error-message"></div>
+                        <button type="submit" class="btn btn-primary">Login</button>
+                    </form>
+
+                    <!-- Register Form -->
+                    <form id="register-form" class="auth-form" data-form="register">
+                        <div class="form-group">
+                            <input type="email" placeholder="Email" id="register-email" required>
+                        </div>
+                        <div class="form-group">
+                            <input type="text" placeholder="Username" id="register-username" required>
+                        </div>
+                        <div class="form-group">
+                            <input type="password" placeholder="Password" id="register-password" required>
+                        </div>
+                        <div id="auth-error" class="error-message"></div>
+                        <button type="submit" class="btn btn-primary">Register</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat View -->
+        <div id="chat-view" class="hidden">
+            <div class="chat-container">
+                <!-- Header -->
+                <div class="header">
+                    <div class="header-brand">ChatFlow</div>
+                    <div class="header-controls">
+                        <span id="username-display"></span>
+                        <button id="theme-toggle" class="icon-btn" title="Toggle dark mode">🌙</button>
+                        <button id="logout-btn" class="icon-btn" title="Logout">🚪</button>
+                    </div>
+                </div>
+
+                <!-- Main content -->
+                <div class="content-wrapper">
+                    <!-- Sidebar -->
+                    <aside id="sidebar">
+                        <div class="sidebar-header">
+                            <h2>Messages</h2>
+                        </div>
+                        <div class="search-box">
+                            <input type="text" id="user-search" placeholder="Search users...">
+                        </div>
+                        <div id="user-list" class="user-list"></div>
+                        <div id="conversation-list" class="conversation-list"></div>
+                    </aside>
+
+                    <!-- Conversation Panel -->
+                    <div id="conversation-panel" class="conversation-panel">
+                        <div id="empty-state" class="empty-state">
+                            <p>Select a conversation to start messaging</p>
+                        </div>
+
+                        <div id="chat-content" class="chat-content hidden">
+                            <div class="conversation-header">
+                                <div class="conversation-info">
+                                    <h2 id="conversation-title"></h2>
+                                    <span id="participant-status" class="status-text"></span>
+                                </div>
+                            </div>
+
+                            <div id="message-list" class="message-list"></div>
+
+                            <div id="typing-indicator" class="typing-indicator hidden">
+                                <span>Someone is typing</span>
+                                <div class="typing-dots">
+                                    <span></span><span></span><span></span>
+                                </div>
+                            </div>
+
+                            <div class="input-area">
+                                <div class="input-controls">
+                                    <button id="emoji-btn" class="icon-btn" title="Emoji">😀</button>
+                                    <button id="attach-btn" class="icon-btn" title="Attach image">📎</button>
+                                    <input type="file" id="file-input" accept="image/*" style="display: none;">
+                                </div>
+                                <textarea id="message-input" placeholder="Type a message..." rows="1"></textarea>
+                                <div class="input-actions">
+                                    <button id="ai-suggest-btn" class="icon-btn" title="AI suggestion">✨</button>
+                                    <button id="send-btn" class="btn btn-primary">Send</button>
+                                </div>
+                            </div>
+
+                            <div id="ai-suggestion" class="ai-suggestion hidden"></div>
+                            <div id="emoji-picker" class="emoji-picker hidden"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js" type="module"></script>
+</body>
+</html>

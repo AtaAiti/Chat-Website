@@ -5,3 +5,11 @@ build/
 .env.local
 .DS_Store
 *.log
+__pycache__/
+*.pyc
+*.db
+chatflow.db
+uploads/
+.pytest_cache/
+venv/
+env/
