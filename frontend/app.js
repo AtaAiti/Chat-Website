@@ -21,8 +21,11 @@ async function createHttpError(res, fallbackMessage) {
 
 // #region agent log
 function __cfDebugLog(hypothesisId, location, message, data) {
+    const ingestUrl = window.CF_DEBUG_INGEST_URL;
+    if (!ingestUrl) return;
+
     try {
-        fetch('http://127.0.0.1:7342/ingest/89363a12-247b-4b9f-a6df-a754ed66fbad', {
+        fetch(ingestUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '1ee71b' },
             body: JSON.stringify({

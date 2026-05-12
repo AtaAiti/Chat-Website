@@ -157,7 +157,7 @@ All backend configuration is in `backend/.env`:
 | `DATABASE_URL` | `sqlite+aiosqlite:///./chatflow.db` | Database connection string |
 | `JWT_SECRET` | `CHANGE_ME` | JWT signing secret (required in production) |
 | `JWT_EXPIRE_DAYS` | `7` | JWT token expiration in days |
-| `ALLOWED_ORIGIN` | `http://localhost:5500` | CORS origin for frontend |
+| `ALLOWED_ORIGINS` | `http://localhost:5500,http://127.0.0.1:5500` | Comma-separated CORS origins for frontend |
 | `OPENAI_API_KEY` | (empty) | OpenAI API key for AI suggestions (optional) |
 | `PORT` | `8000` | Backend server port |
 
@@ -168,7 +168,7 @@ For production deployment, update `backend/.env`:
 NODE_ENV=production
 JWT_SECRET=<your-secure-secret>
 DATABASE_URL=postgresql://user:pass@host/dbname
-ALLOWED_ORIGIN=https://yourdomain.com
+ALLOWED_ORIGINS=https://yourdomain.com
 OPENAI_API_KEY=<your-openai-key>
 PORT=8000
 ```
@@ -259,7 +259,7 @@ Messages are soft-deleted (marked as deleted, not removed from database) to pres
 
 ### Frontend can't connect to backend
 - Ensure backend is running on port 8000
-- Check CORS origin in `backend/.env` (should be `http://localhost:5500`)
+- Check CORS origins in `backend/.env` (for local dev use `http://localhost:5500,http://127.0.0.1:5500`)
 - Verify frontend is served on port 5500
 - Check browser console for errors
 

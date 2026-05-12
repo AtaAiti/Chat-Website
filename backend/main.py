@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 import uvicorn
 
-from config import ALLOWED_ORIGIN, PORT
+from config import ALLOWED_ORIGINS, PORT
 from database import init_db, get_db
 from auth import decode_token, get_current_user
 from websocket_manager import manager
@@ -80,7 +80,7 @@ async def debug_request_logger(request: Request, call_next):
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[ALLOWED_ORIGIN],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
