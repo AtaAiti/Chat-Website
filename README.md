@@ -35,19 +35,19 @@ Real-time chat application built with **FastAPI** + **Vanilla JavaScript**.
 | Layer | Technology |
 |-------|-----------|
 | **Frontend** | Vanilla HTML5 + CSS3 (custom properties) + JavaScript (ES6 modules) |
-| **Backend** | Python 3.11+ |
-| **Web Framework** | FastAPI 0.110+ |
-| **Database ORM** | SQLAlchemy 2.x (async) |
+| **Backend** | Python 3.11–3.13 |
+| **Web Framework** | FastAPI 0.115+ |
+| **Database ORM** | SQLAlchemy 2.0+ (async) |
 | **Database** | SQLite (development) / PostgreSQL (production) |
 | **Authentication** | JWT (HS256, python-jose) |
-| **Password Hashing** | bcrypt (passlib) |
+| **Password Hashing** | bcrypt (pyca/bcrypt) |
 | **Real-time** | WebSocket (Starlette/FastAPI native) |
 | **AI** | OpenAI Python SDK (optional) |
 
 ## How to Run Locally
 
 ### Prerequisites
-- Python 3.11 or higher
+- Python 3.11–3.13
 - pip (Python package manager)
 - A terminal/command line
 
@@ -226,6 +226,21 @@ The backend starts with a single `uvicorn` command. SQLite is used by default fo
 
 ### Real-time WebSocket
 Messages are broadcast to connected clients in real-time via authenticated WebSocket connections. The backend maintains an in-process connection registry.
+
+## Compatibility Notes
+
+### Python 3.13 Support
+This project is fully compatible with Python 3.11–3.13. The codebase has been updated to address Python 3.13 breaking changes:
+
+- **datetime.utcnow() removal**: Migrated to `datetime.now(timezone.utc)` (Python 3.13 removes utcnow)
+- **SQLAlchemy updates**: Uses SQLAlchemy 2.0+ with removed `future=True` parameter
+- **FastAPI updates**: FastAPI 0.115+ with corrected import paths (HTTPAuthorizationCredentials)
+- **Email validation**: Added `email-validator` dependency for Pydantic v2 EmailStr support
+
+If running on Python 3.13, ensure all dependencies are up-to-date by running:
+```bash
+pip install -r requirements.txt
+```
 
 ### Graceful Degradation
 If `OPENAI_API_KEY` is not set, AI suggestions gracefully return empty without errors. The UI disables the suggestion button and shows a helpful message.

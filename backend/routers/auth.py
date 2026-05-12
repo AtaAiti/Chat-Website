@@ -33,7 +33,7 @@ async def register(user: UserCreate, db: AsyncSession = Depends(get_db)):
     await db.refresh(new_user)
 
     token = create_token(new_user.id)
-    return TokenResponse(token=token, user=UserOut.from_orm(new_user))
+    return TokenResponse(token=token, user=UserOut.model_validate(new_user))
 
 
 @router.post("/login", response_model=TokenResponse)
@@ -49,9 +49,9 @@ async def login(credentials: UserLogin, db: AsyncSession = Depends(get_db)):
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
     token = create_token(user.id)
-    return TokenResponse(token=token, user=UserOut.from_orm(user))
+    return TokenResponse(token=token, user=UserOut.model_validate(user))
 
 
 @router.get("/me", response_model=UserOut)
 async def get_me(current_user: User = Depends(get_current_user)):
-    return UserOut.from_orm(current_user)
+    return UserOut.model_validate(current_user)

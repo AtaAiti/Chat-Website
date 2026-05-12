@@ -1,29 +1,54 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 from jose import JWTError, jwt
-from passlib.context import CryptContext
 from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPBearer, HTTPAuthCredentials
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.ext.asyncio import AsyncSession
+import hashlib
+import bcrypt
 
 from config import JWT_SECRET, JWT_EXPIRE_DAYS
 from database import get_db
 from models import User
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto", bcrypt__rounds=12)
 security = HTTPBearer()
+
+def _dbg(event: dict):
+    try:
+        import os, json, time
+        path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "debug-1ee71b.log"))
+        payload = {
+            "sessionId": "1ee71b",
+            "runId": "pre-fix",
+            "timestamp": int(time.time() * 1000),
+            **event,
+        }
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(payload, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
+
+
+def _prehash_password(plain_password: str) -> bytes:
+    sha256_hash = hashlib.sha256(plain_password.encode("utf-8")).hexdigest()
+    return sha256_hash.encode("utf-8")
 
 
 def hash_password(plain_password: str) -> str:
-    return pwd_context.hash(plain_password)
+    prehashed = _prehash_password(plain_password)
+    return bcrypt.hashpw(prehashed, bcrypt.gensalt(rounds=12)).decode("utf-8")
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return pwd_context.verify(plain_password, hashed_password)
+    prehashed = _prehash_password(plain_password)
+    try:
+        return bcrypt.checkpw(prehashed, hashed_password.encode("utf-8"))
+    except ValueError:
+        return False
 
 
 def create_token(user_id: int) -> str:
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc)
     expire = now + timedelta(days=JWT_EXPIRE_DAYS)
     to_encode = {"sub": str(user_id), "exp": expire}
     encoded_jwt = jwt.encode(to_encode, JWT_SECRET, algorithm="HS256")
@@ -48,10 +73,16 @@ def decode_token(token: str) -> int:
 
 
 async def get_current_user(
-    credentials: HTTPAuthCredentials = Depends(security),
+    credentials: HTTPAuthorizationCredentials = Depends(security),
     db: AsyncSession = Depends(get_db),
 ) -> User:
     token = credentials.credentials
+    _dbg({
+        "hypothesisId": "H5",
+        "location": "backend/auth.py:get_current_user:entry",
+        "message": "Auth dependency called",
+        "data": {"scheme": credentials.scheme, "tokenLen": len(token) if token else 0},
+    })
     user_id = decode_token(token)
 
     from sqlalchemy import select
@@ -59,9 +90,21 @@ async def get_current_user(
     user = result.scalars().first()
 
     if user is None:
+        _dbg({
+            "hypothesisId": "H5",
+            "location": "backend/auth.py:get_current_user:not_found",
+            "message": "Auth user not found",
+            "data": {"userId": user_id},
+        })
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User not found",
         )
 
+    _dbg({
+        "hypothesisId": "H5",
+        "location": "backend/auth.py:get_current_user:ok",
+        "message": "Auth ok",
+        "data": {"userId": user_id},
+    })
     return user

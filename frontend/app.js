@@ -1,3 +1,83 @@
+async function createHttpError(res, fallbackMessage) {
+    let detail = fallbackMessage;
+    const contentType = res.headers.get('content-type') || '';
+
+    if (contentType.includes('application/json')) {
+        const data = await res.json().catch(() => null);
+        if (data?.detail) {
+            detail = data.detail;
+        }
+    } else {
+        const text = await res.text().catch(() => '');
+        if (text) {
+            detail = text;
+        }
+    }
+
+    const error = new Error(detail || fallbackMessage);
+    error.status = res.status;
+    return error;
+}
+
+// #region agent log
+function __cfDebugLog(hypothesisId, location, message, data) {
+    try {
+        fetch('http://127.0.0.1:7342/ingest/89363a12-247b-4b9f-a6df-a754ed66fbad', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '1ee71b' },
+            body: JSON.stringify({
+                sessionId: '1ee71b',
+                runId: 'pre-fix',
+                hypothesisId,
+                location,
+                message,
+                data,
+                timestamp: Date.now()
+            })
+        }).catch(() => {});
+    } catch (_) {}
+}
+// #endregion
+
+function formatAuthError(error, mode) {
+    const baseMessage = (error?.message || `${mode === 'login' ? 'Login' : 'Registration'} failed`).trim();
+    const normalizedBase = baseMessage.endsWith('.') ? baseMessage : `${baseMessage}.`;
+
+    if (baseMessage === 'Failed to fetch') {
+        return 'Cannot reach backend server at http://localhost:8000. Start the backend and try again.';
+    }
+
+    if (error?.status >= 500) {
+        return `${normalizedBase} Tip: this is a server error. Restart the backend and run "py -m pip install -r backend\\requirements.txt".`;
+    }
+
+    if (mode === 'login' && error?.status === 401) {
+        return `${normalizedBase} Tip: use your exact email or username and verify your password (Caps Lock can cause this).`;
+    }
+
+    if (mode === 'register' && error?.status === 409) {
+        return `${normalizedBase} Tip: use a different email or username, then try again.`;
+    }
+
+    if (error?.status === 422) {
+        return `${normalizedBase} Tip: check all fields and make sure the email is valid.`;
+    }
+
+    return normalizedBase;
+}
+
+function clearAuthError(errorElementId) {
+    const errorElement = document.getElementById(errorElementId);
+    errorElement.textContent = '';
+    errorElement.classList.remove('show');
+}
+
+function showAuthError(errorElementId, message) {
+    const errorElement = document.getElementById(errorElementId);
+    errorElement.textContent = message;
+    errorElement.classList.add('show');
+}
+
 // Auth Module
 const Auth = {
     async login(loginField, password) {
@@ -8,8 +88,7 @@ const Auth = {
                 body: JSON.stringify({ login: loginField, password }),
             });
             if (!res.ok) {
-                const error = await res.json();
-                throw new Error(error.detail || 'Login failed');
+                throw await createHttpError(res, 'Login failed');
             }
             const data = await res.json();
             localStorage.setItem('cf_token', data.token);
@@ -28,8 +107,7 @@ const Auth = {
                 body: JSON.stringify({ email, username, password }),
             });
             if (!res.ok) {
-                const error = await res.json();
-                throw new Error(error.detail || 'Registration failed');
+                throw await createHttpError(res, 'Registration failed');
             }
             const data = await res.json();
             localStorage.setItem('cf_token', data.token);
@@ -84,16 +162,47 @@ const Api = {
             options.body = body;
         }
 
+        // #region agent log
+        __cfDebugLog('H1', 'frontend/app.js:Api.request:pre', 'API request', {
+            method,
+            path,
+            hasBody: !!body,
+            isFormData: !!isFormData,
+            hasToken: !!token
+        });
+        // #endregion
+
         const res = await fetch(`http://localhost:8000${path}`, options);
+
+        // #region agent log
+        __cfDebugLog('H1', 'frontend/app.js:Api.request:post', 'API response', {
+            method,
+            path,
+            status: res.status,
+            ok: res.ok
+        });
+        // #endregion
         if (!res.ok) {
-            const error = await res.json();
-            throw new Error(error.detail || `Request failed: ${res.status}`);
+            let detail = null;
+            try {
+                const error = await res.json();
+                detail = error?.detail || null;
+            } catch (_) {}
+            // #region agent log
+            __cfDebugLog('H1', 'frontend/app.js:Api.request:error', 'API error', {
+                method,
+                path,
+                status: res.status,
+                detail: detail ? String(detail).slice(0, 200) : null
+            });
+            // #endregion
+            throw new Error(detail || `Request failed: ${res.status}`);
         }
         return await res.json();
     },
 
     async getUsers(page = 0) {
-        return this.request('GET', `/api/users?page=${page}&limit=20`);
+        return this.request('GET', `/api/users/?page=${page}&limit=20`);
     },
 
     async searchUsers(q) {
@@ -101,22 +210,22 @@ const Api = {
     },
 
     async getConversations() {
-        return this.request('GET', '/api/conversations');
+        return this.request('GET', '/api/conversations/');
     },
 
     async createConversation(participantIds, name = null) {
-        return this.request('POST', '/api/conversations', {
+        return this.request('POST', '/api/conversations/', {
             participant_ids: participantIds,
             name
         });
     },
 
     async getMessages(conversationId, page = 0) {
-        return this.request('GET', `/api/messages?conversation_id=${conversationId}&page=${page}`);
+        return this.request('GET', `/api/messages/?conversation_id=${conversationId}&page=${page}`);
     },
 
     async sendMessage(conversationId, content, type = 'text') {
-        return this.request('POST', '/api/messages', {
+        return this.request('POST', '/api/messages/', {
             conversation_id: conversationId,
             content,
             type
@@ -364,9 +473,25 @@ const Sidebar = {
             item.addEventListener('click', async () => {
                 const userId = parseInt(item.dataset.userId);
                 try {
+                    // #region agent log
+                    __cfDebugLog('H2', 'frontend/app.js:Sidebar.userClick', 'User clicked to start DM', {
+                        userId,
+                        currentUserId: Auth.getUser()?.id || null
+                    });
+                    // #endregion
                     const conv = await Api.createConversation([userId]);
+                    // #region agent log
+                    __cfDebugLog('H2', 'frontend/app.js:Sidebar.userClick', 'Conversation created', {
+                        convId: conv?.id ?? null
+                    });
+                    // #endregion
                     ChatPanel.open(conv.id);
                 } catch (e) {
+                    // #region agent log
+                    __cfDebugLog('H2', 'frontend/app.js:Sidebar.userClick:error', 'Create/open conversation failed', {
+                        message: String(e?.message || e).slice(0, 200)
+                    });
+                    // #endregion
                     console.error('Create conversation error:', e);
                 }
             });
@@ -527,33 +652,35 @@ const App = {
                 document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
                 btn.classList.add('active');
                 document.querySelector(`[data-form="${btn.dataset.tab}"]`).classList.add('active');
+                clearAuthError('login-auth-error');
+                clearAuthError('register-auth-error');
             });
         });
 
         // Login form
         document.getElementById('login-form').addEventListener('submit', async (e) => {
             e.preventDefault();
+            clearAuthError('login-auth-error');
             try {
                 const login = document.getElementById('login-input').value;
                 const password = document.getElementById('login-password').value;
                 await Auth.login(login, password);
             } catch (e) {
-                document.querySelector('#login-form ~ .error-message').textContent = e.message;
-                document.querySelector('#login-form ~ .error-message').classList.add('show');
+                showAuthError('login-auth-error', formatAuthError(e, 'login'));
             }
         });
 
         // Register form
         document.getElementById('register-form').addEventListener('submit', async (e) => {
             e.preventDefault();
+            clearAuthError('register-auth-error');
             try {
                 const email = document.getElementById('register-email').value;
                 const username = document.getElementById('register-username').value;
                 const password = document.getElementById('register-password').value;
                 await Auth.register(email, username, password);
             } catch (e) {
-                document.querySelector('#register-form ~ .error-message').textContent = e.message;
-                document.querySelector('#register-form ~ .error-message').classList.add('show');
+                showAuthError('register-auth-error', formatAuthError(e, 'register'));
             }
         });
 

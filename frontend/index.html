@@ -22,29 +22,48 @@
 
                     <!-- Login Form -->
                     <form id="login-form" class="auth-form active" data-form="login">
+                        <div class="form-hint">👤 Sign in with your email or username</div>
                         <div class="form-group">
-                            <input type="email" placeholder="Email or Username" id="login-input" required>
+                            <label for="login-input">Email or Username</label>
+                            <input type="text" placeholder="example@domain.com or john_doe" id="login-input" required>
+                            <small class="form-help">You can log in with either your email or your username</small>
                         </div>
                         <div class="form-group">
-                            <input type="password" placeholder="Password" id="login-password" required>
+                            <label for="login-password">Password</label>
+                            <input type="password" placeholder="Enter your password" id="login-password" required>
                         </div>
-                        <div id="auth-error" class="error-message"></div>
+                        <div id="login-auth-error" class="error-message" role="alert"></div>
                         <button type="submit" class="btn btn-primary">Login</button>
+                        <div class="form-tip">💡 New user? Click the <strong>Register</strong> tab above to create an account</div>
+                        <div class="form-tip">
+                            🧭 Login tips: check for typing mistakes, verify Caps Lock is off, and make sure the backend is running at <strong>http://localhost:8000</strong>.
+                        </div>
                     </form>
 
                     <!-- Register Form -->
                     <form id="register-form" class="auth-form" data-form="register">
+                        <div class="form-hint">✨ Create a new account to start chatting</div>
                         <div class="form-group">
-                            <input type="email" placeholder="Email" id="register-email" required>
+                            <label for="register-email">Email Address</label>
+                            <input type="email" placeholder="your.email@domain.com" id="register-email" required>
+                            <small class="form-help">We'll use this to verify your account</small>
                         </div>
                         <div class="form-group">
-                            <input type="text" placeholder="Username" id="register-username" required>
+                            <label for="register-username">Username</label>
+                            <input type="text" placeholder="john_doe (unique, 3+ characters)" id="register-username" required>
+                            <small class="form-help">This is your display name in chat</small>
                         </div>
                         <div class="form-group">
-                            <input type="password" placeholder="Password" id="register-password" required>
+                            <label for="register-password">Password</label>
+                            <input type="password" placeholder="Choose a strong password (any length)" id="register-password" required>
+                            <small class="form-help">Use a mix of letters, numbers, and symbols</small>
                         </div>
-                        <div id="auth-error" class="error-message"></div>
-                        <button type="submit" class="btn btn-primary">Register</button>
+                        <div id="register-auth-error" class="error-message" role="alert"></div>
+                        <button type="submit" class="btn btn-primary">Create Account</button>
+                        <div class="form-tip">👤 Already have an account? Click the <strong>Login</strong> tab above</div>
+                        <div class="form-tip">
+                            🧭 Register tips: use a valid email, choose a unique username, and if you get a server error, restart backend after running <strong>py -m pip install -r backend\requirements.txt</strong>.
+                        </div>
                     </form>
                 </div>
             </div>
@@ -71,7 +90,8 @@
                             <h2>Messages</h2>
                         </div>
                         <div class="search-box">
-                            <input type="text" id="user-search" placeholder="Search users...">
+                            <input type="text" id="user-search" placeholder="🔍 Search users by name...">
+                            <small class="search-help">Type at least 3 characters to find users</small>
                         </div>
                         <div id="user-list" class="user-list"></div>
                         <div id="conversation-list" class="conversation-list"></div>
@@ -80,7 +100,17 @@
                     <!-- Conversation Panel -->
                     <div id="conversation-panel" class="conversation-panel">
                         <div id="empty-state" class="empty-state">
-                            <p>Select a conversation to start messaging</p>
+                            <div class="empty-state-content">
+                                <h2>👋 Welcome to ChatFlow!</h2>
+                                <p>Select a conversation from the left to start messaging</p>
+                                <div class="empty-state-tips">
+                                    <div class="tip-item">🔍 <strong>Search users:</strong> Use the search box to find and chat with other users</div>
+                                    <div class="tip-item">💬 <strong>New chat:</strong> Click on a user to start a conversation</div>
+                                    <div class="tip-item">✨ <strong>AI suggestions:</strong> Click the ✨ button for AI-powered message suggestions</div>
+                                    <div class="tip-item">📸 <strong>Share images:</strong> Click 📎 to upload and share images</div>
+                                    <div class="tip-item">😀 <strong>Emoji picker:</strong> Click 😀 to add emojis to your messages</div>
+                                </div>
+                            </div>
                         </div>
 
                         <div id="chat-content" class="chat-content hidden">
@@ -106,7 +136,7 @@
                                     <button id="attach-btn" class="icon-btn" title="Attach image">📎</button>
                                     <input type="file" id="file-input" accept="image/*" style="display: none;">
                                 </div>
-                                <textarea id="message-input" placeholder="Type a message..." rows="1"></textarea>
+                                <textarea id="message-input" placeholder="💬 Type your message... (Enter to send, Shift+Enter for new line)" rows="1"></textarea>
                                 <div class="input-actions">
                                     <button id="ai-suggest-btn" class="icon-btn" title="AI suggestion">✨</button>
                                     <button id="send-btn" class="btn btn-primary">Send</button>

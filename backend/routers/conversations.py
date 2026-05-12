@@ -10,6 +10,22 @@ from auth import get_current_user
 
 router = APIRouter(prefix="/api/conversations", tags=["conversations"])
 
+def _dbg(event: dict):
+    try:
+        import os, json, time
+        # uvicorn runs from backend/; write logs to repo root
+        path = os.path.abspath(os.path.join(os.getcwd(), "..", "debug-1ee71b.log"))
+        payload = {
+            "sessionId": "1ee71b",
+            "runId": "pre-fix",
+            "timestamp": int(time.time() * 1000),
+            **event,
+        }
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(payload, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
+
 
 @router.get("/", response_model=list[ConversationOut])
 async def list_conversations(
@@ -37,7 +53,7 @@ async def list_conversations(
                 reverse=True,
             )
             if sorted_msgs:
-                last_msg = MessageOut.from_orm(sorted_msgs[0])
+                last_msg = MessageOut.model_validate(sorted_msgs[0])
 
         output.append(
             ConversationOut(
@@ -59,6 +75,13 @@ async def create_conversation(
 ):
     participant_ids = list(set(conv_data.participant_ids + [current_user.id]))
 
+    _dbg({
+        "hypothesisId": "H3",
+        "location": "backend/routers/conversations.py:create_conversation:entry",
+        "message": "Create conversation called",
+        "data": {"participantCount": len(participant_ids), "nameProvided": bool(conv_data.name)},
+    })
+
     conversation = Conversation(name=conv_data.name)
     db.add(conversation)
     await db.flush()
@@ -71,6 +94,13 @@ async def create_conversation(
 
     await db.commit()
     await db.refresh(conversation)
+
+    _dbg({
+        "hypothesisId": "H3",
+        "location": "backend/routers/conversations.py:create_conversation:exit",
+        "message": "Conversation created",
+        "data": {"conversationId": conversation.id, "participantCount": len(participant_ids)},
+    })
 
     return ConversationOut(
         id=conversation.id,
@@ -111,7 +141,7 @@ async def get_conversation(
             reverse=True,
         )
         if sorted_msgs:
-            last_msg = MessageOut.from_orm(sorted_msgs[0])
+            last_msg = MessageOut.model_validate(sorted_msgs[0])
 
     return ConversationOut(
         id=conversation.id,

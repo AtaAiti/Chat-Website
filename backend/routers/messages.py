@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select, and_
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,6 +9,24 @@ from schemas import MessageCreate, MessageOut, MessageUpdate
 from auth import get_current_user
 
 router = APIRouter(prefix="/api/messages", tags=["messages"])
+
+# #region agent log
+def _dbg(event: dict):
+    try:
+        import os, json, time
+        # uvicorn runs from backend/; write logs to repo root
+        path = os.path.abspath(os.path.join(os.getcwd(), "..", "debug-1ee71b.log"))
+        payload = {
+            "sessionId": "1ee71b",
+            "runId": "pre-fix",
+            "timestamp": int(time.time() * 1000),
+            **event,
+        }
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(payload, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
+# #endregion
 
 # Global WebSocket manager (will be imported from websocket_manager)
 ws_manager = None
@@ -21,6 +39,12 @@ async def get_messages(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    _dbg({
+        "hypothesisId": "H4",
+        "location": "backend/routers/messages.py:get_messages:entry",
+        "message": "Get messages called",
+        "data": {"conversationId": conversation_id, "page": page},
+    })
     result = await db.execute(
         select(ConversationParticipant).where(
             and_(
@@ -30,6 +54,12 @@ async def get_messages(
         )
     )
     if not result.scalars().first():
+        _dbg({
+            "hypothesisId": "H4",
+            "location": "backend/routers/messages.py:get_messages:forbidden",
+            "message": "User is not a participant",
+            "data": {"conversationId": conversation_id},
+        })
         raise HTTPException(status_code=403, detail="Not a participant in this conversation")
 
     offset = page * 50
@@ -41,10 +71,16 @@ async def get_messages(
         .limit(50)
     )
     messages = result.scalars().all()
+    _dbg({
+        "hypothesisId": "H4",
+        "location": "backend/routers/messages.py:get_messages:exit",
+        "message": "Messages loaded",
+        "data": {"conversationId": conversation_id, "count": len(messages)},
+    })
 
     output = []
     for msg in messages:
-        msg_out = MessageOut.from_orm(msg)
+        msg_out = MessageOut.model_validate(msg)
         if msg.is_deleted:
             msg_out.content = "[deleted]"
         output.append(msg_out)
@@ -79,7 +115,7 @@ async def send_message(
     await db.commit()
     await db.refresh(message)
 
-    return MessageOut.from_orm(message)
+    return MessageOut.model_validate(message)
 
 
 @router.patch("/{message_id}", response_model=MessageOut)
@@ -99,11 +135,11 @@ async def edit_message(
         raise HTTPException(status_code=403, detail="Cannot edit other user's message")
 
     message.content = msg_update.content
-    message.edited_at = datetime.utcnow()
+    message.edited_at = datetime.now(timezone.utc)
     await db.commit()
     await db.refresh(message)
 
-    return MessageOut.from_orm(message)
+    return MessageOut.model_validate(message)
 
 
 @router.delete("/{message_id}")
@@ -154,4 +190,4 @@ async def search_messages(
     result = await db.execute(query)
     messages = result.scalars().all()
 
-    return [MessageOut.from_orm(m) for m in messages if not m.is_deleted]
+    return [MessageOut.model_validate(m) for m in messages if not m.is_deleted]
