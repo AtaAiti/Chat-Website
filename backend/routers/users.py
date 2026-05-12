@@ -2,6 +2,7 @@ import os
 from fastapi import APIRouter, Depends, HTTPException, status, Query, UploadFile, File
 from sqlalchemy import select, or_
 from sqlalchemy.ext.asyncio import AsyncSession
+from typing import Optional
 
 from database import get_db
 from models import User
@@ -23,7 +24,7 @@ async def list_users(
         select(User).order_by(User.username).offset(offset).limit(limit)
     )
     users = result.scalars().all()
-    return [UserOut.from_orm(u) for u in users]
+    return [UserOut.model_validate(u) for u in users]
 
 
 @router.get("/search", response_model=list[UserOut])
@@ -43,15 +44,15 @@ async def search_users(
         .limit(20)
     )
     users = result.scalars().all()
-    return [UserOut.from_orm(u) for u in users]
+    return [UserOut.model_validate(u) for u in users]
 
 
 @router.patch("/{user_id}", response_model=UserOut)
 async def update_profile(
     user_id: int,
-    username: str = None,
-    bio: str = None,
-    avatar_url: str = None,
+    username: Optional[str] = None,
+    bio: Optional[str] = None,
+    avatar_url: Optional[str] = None,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -72,7 +73,7 @@ async def update_profile(
 
     await db.commit()
     await db.refresh(current_user)
-    return UserOut.from_orm(current_user)
+    return UserOut.model_validate(current_user)
 
 
 @router.post("/{user_id}/avatar", response_model=UserOut)
@@ -106,4 +107,4 @@ async def upload_avatar(
     await db.commit()
     await db.refresh(current_user)
 
-    return UserOut.from_orm(current_user)
+    return UserOut.model_validate(current_user)

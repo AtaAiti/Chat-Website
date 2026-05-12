@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import Column, Integer, String, Text, Boolean, DateTime, ForeignKey, Enum as SQLEnum
 from sqlalchemy.orm import relationship
 import enum
@@ -21,7 +21,7 @@ class User(Base):
     bio = Column(String, nullable=True)
     avatar_url = Column(String, nullable=True)
     is_online = Column(Boolean, default=False)
-    created_at = Column(DateTime, default=datetime.utcnow, server_default="CURRENT_TIMESTAMP")
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), server_default="CURRENT_TIMESTAMP")
 
     messages = relationship("Message", back_populates="sender")
     conversations = relationship("ConversationParticipant", back_populates="user")
@@ -32,7 +32,7 @@ class Conversation(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow, server_default="CURRENT_TIMESTAMP")
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), server_default="CURRENT_TIMESTAMP")
 
     participants = relationship("ConversationParticipant", back_populates="conversation", cascade="all, delete-orphan")
     messages = relationship("Message", back_populates="conversation", cascade="all, delete-orphan")
@@ -58,7 +58,7 @@ class Message(Base):
     type = Column(SQLEnum(MessageType), default=MessageType.text)
     is_deleted = Column(Boolean, default=False)
     edited_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow, server_default="CURRENT_TIMESTAMP", index=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), server_default="CURRENT_TIMESTAMP", index=True)
 
     conversation = relationship("Conversation", back_populates="messages")
     sender = relationship("User", back_populates="messages")

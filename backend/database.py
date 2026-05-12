@@ -7,7 +7,6 @@ from config import DATABASE_URL
 engine = create_async_engine(
     DATABASE_URL,
     echo=False,
-    future=True,
     pool_pre_ping=True,
 )
 

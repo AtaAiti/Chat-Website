@@ -2,7 +2,7 @@ import os
 import logging
 import json
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, WebSocket, Query, Depends, HTTPException, status
+from fastapi import FastAPI, WebSocket, Query, Depends, HTTPException, status, UploadFile, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 import uvicorn
@@ -16,14 +16,67 @@ from routers import auth, users, conversations, messages, ai
 
 logger = logging.getLogger(__name__)
 
+def _dbg(event: dict):
+    try:
+        import json, time
+        path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "debug-1ee71b.log"))
+        payload = {
+            "sessionId": "1ee71b",
+            "runId": "pre-fix",
+            "timestamp": int(time.time() * 1000),
+            **event,
+        }
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(payload, ensure_ascii=False) + "\n")
+    except Exception as e:
+        try:
+            logger.warning(f"DBG_WRITE_FAIL {type(e).__name__}: {str(e)[:120]}")
+        except Exception:
+            pass
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
+    _dbg({
+        "hypothesisId": "H0",
+        "location": "backend/main.py:lifespan",
+        "message": "Backend lifespan started",
+        "data": {"cwd": os.getcwd()},
+    })
     yield
 
 
 app = FastAPI(title="ChatFlow", version="1.0", lifespan=lifespan)
+
+@app.middleware("http")
+async def debug_request_logger(request: Request, call_next):
+    try:
+        response = await call_next(request)
+    except Exception as e:
+        _dbg({
+            "hypothesisId": "H6",
+            "location": "backend/main.py:middleware",
+            "message": "HTTP request exception",
+            "data": {"method": request.method, "path": request.url.path, "error": str(e)[:200]},
+        })
+        raise
+
+    if request.url.path.startswith("/api/"):
+        has_auth = "authorization" in request.headers
+        logger.warning(f"DBG_API {request.method} {request.url.path} -> {response.status_code} auth={has_auth}")
+        _dbg({
+            "hypothesisId": "H6",
+            "location": "backend/main.py:middleware",
+            "message": "HTTP request",
+            "data": {
+                "method": request.method,
+                "path": request.url.path,
+                "status": response.status_code,
+                "hasAuth": has_auth,
+            },
+        })
+    return response
 
 app.add_middleware(
     CORSMiddleware,
@@ -92,7 +145,7 @@ async def websocket_endpoint(websocket: WebSocket, token: str = Query(...), db=D
 
 @app.post("/api/upload")
 async def upload_file(
-    file: "UploadFile" = None,
+    file: UploadFile = None,
     current_user: User = Depends(get_current_user),
 ):
     if not file:
